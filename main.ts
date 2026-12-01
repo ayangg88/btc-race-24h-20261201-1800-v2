@@ -104,7 +104,10 @@ const ema96 = makeAverage(GATE_SLOW);
 const ema200 = makeAverage(TREND_SLOW);
 
 const rawCloses: bigint[] = [];
-const usdCloses: number[] = [];
+// Bar close times (ms) are the only bar identity a fill carries: decided_bar
+// and fill_bar are BarTimes, NOT batch seqs. Map each bar's close time to
+// its index so a fill can find the close its order was decided on.
+const timeToIdx = new Map<number, number>();
 
 let trendQty = 0n;
 let trendRef = 0n;
@@ -146,20 +149,22 @@ function fullEquityAmount(state: BarsState, spent: bigint): bigint {
 function applyFill(fill: Fill, warmupBars: number): void {
   if (fill.status !== 'filled') return;
   everTraded = true;
-  const decidedIdx = fill.decided_bar - warmupBars;
-  const ref = rawCloses[decidedIdx] ?? 0n;
-  const fillIdx = fill.fill_bar - warmupBars;
+  // decided_bar / fill_bar are close times in ms: look up their bar index.
+  const decidedIdx = timeToIdx.get(fill.decided_bar);
+  const fillIdx = timeToIdx.get(fill.fill_bar);
+  const ref = decidedIdx !== undefined ? (rawCloses[decidedIdx] ?? 0n) : 0n;
+  const bar = fillIdx !== undefined ? fillIdx : -1;
   const qty = BigInt(fill.qty);
   const tag = fill.client_id[0];
   if (fill.side === 'buy' && tag === 't') {
     trendQty += qty;
     trendRef = ref;
     trendPeak = ref;
-    trendBar = fillIdx;
+    trendBar = bar;
   } else if (fill.side === 'sell' && tag === 'x') {
     trendQty -= qty;
   } else if (fill.side === 'buy' && tag === 'd') {
-    dipLots.push({ qty, ref, bar: fillIdx });
+    dipLots.push({ qty, ref, bar });
   } else if (fill.side === 'sell' && tag === 'y') {
     let left = qty;
     while (left > 0n && dipLots.length > 0) {
@@ -181,7 +186,7 @@ await runBars({
     const closeRaw = BigInt(bar.c);
     const closeUsd = Number(bar.c) / 1e5;
     rawCloses[barIdx] = closeRaw;
-    usdCloses[barIdx] = closeUsd;
+    timeToIdx.set(batch.t, barIdx);
 
     for (const fill of batch.fills) applyFill(fill, warmupBars);
 
