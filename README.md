@@ -33,6 +33,18 @@ Everything is deterministic: fixed parameters, float64 averages seeded on
 the first close, integer arithmetic for price thresholds, quantities tracked
 from fills only, no clock, no randomness, no network.
 
+## Why the armed trail
+
+The dev day rises almost monotonically to a peak at bar 1029, then gives
+back ~1.5% into the close. A cross-down exit fires at bar 1171, after most
+of the give-back. The armed trail fires at bar 1155 instead: it can only
+arm once the position is +300 bps in profit, and the worst pullback from a
+running peak before the top is 81 bps, so a 60 bps trail does not shake the
+bot out mid-rally — it only bites on the real reversal. If the dip after
+the exit turns out to be a pullback and price breaks the old peak, the
+one-time re-entry buys back in. The dip sleeve then also catches the
+post-exit bounce (buys bars 1202–1237, sells 1248–1249 near the local peak).
+
 ## Local grade (kit `grade-local`, `--driver process`, frozen 1440-bar dev)
 
 | run | net PnL | trades | maxDD | fees | 2x-fee PnL |

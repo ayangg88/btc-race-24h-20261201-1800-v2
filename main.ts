@@ -132,6 +132,17 @@ function openDipLots(): DipLot[] {
   return dipLots.filter((lot) => lot.qty > 0n);
 }
 
+// How much of the account one full-equity buy may spend this reply: the
+// cash left after this reply's earlier buys, capped by equity and by the
+// harness weight room. Never more than the cash on hand.
+function fullEquityAmount(state: BarsState, spent: bigint): bigint {
+  const cashLeft = state.cash - spent;
+  let amount = cashLeft < state.equity ? cashLeft : state.equity;
+  const room = state.weightRoom(SYMBOL);
+  if (amount > room) amount = room;
+  return amount;
+}
+
 function applyFill(fill: Fill, warmupBars: number): void {
   if (fill.status !== 'filled') return;
   everTraded = true;
@@ -226,18 +237,14 @@ await runBars({
         }
       }
     } else if (levelUp && !tail && !trailLatched) {
-      const room = state.weightRoom(SYMBOL);
-      let amount = cash - spent < state.equity ? cash - spent : state.equity;
-      if (amount > room) amount = room;
+      const amount = fullEquityAmount(state, spent);
       if (amount >= MIN_TREND_BUY_USDC && amount >= MIN_NOTIONAL) {
         orders.push({ side: 'buy', symbol: SYMBOL, notional_quote_units: amount, max_slippage_bps: MAX_SLIPPAGE_BPS, client_id: nextId('t') });
         spent += amount;
       }
     } else if (trailLatched && !tail && exitPeak > 0n && reentries < MAX_REENTRIES
       && barIdx > trendExitBar && closeRaw > exitPeak && levelUp) {
-      const room = state.weightRoom(SYMBOL);
-      let amount = cash - spent < state.equity ? cash - spent : state.equity;
-      if (amount > room) amount = room;
+      const amount = fullEquityAmount(state, spent);
       if (amount >= MIN_TREND_BUY_USDC && amount >= MIN_NOTIONAL) {
         orders.push({ side: 'buy', symbol: SYMBOL, notional_quote_units: amount, max_slippage_bps: MAX_SLIPPAGE_BPS, client_id: nextId('t') });
         spent += amount;
