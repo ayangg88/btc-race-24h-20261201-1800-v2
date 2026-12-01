@@ -49,9 +49,9 @@ post-exit bounce (buys bars 1202–1237, sells 1248–1249 near the local peak).
 
 | run | net PnL | trades | maxDD | fees | 2x-fee PnL |
 |-----|---------|--------|-------|------|------------|
-| dev | +$38.29 | 24 | 0.88% | $1.26 | +$37.04 |
+| dev | +$38.29 | 24 | 0.88% | $1.26 | +$37.02 |
 
-vs the live v1 entry (+$34.86, 24 trades, maxDD 1.06%, 2x-fee +$33.82).
+vs the live v1 entry (+$34.86, 24 trades, maxDD 1.06%, 2x-fee +$33.81).
 The armed trail improves every slow core tested on dev, and arm 290–340 bps
 × trail 55–60 bps all give the identical exit — a broad plateau, not a
 knife-edge fit. On 200 synthetic windows (1-minute and 60-minute block
